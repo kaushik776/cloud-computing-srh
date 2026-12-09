@@ -10,7 +10,7 @@ terraform {
 
   # Stretch: store your state in a bucket instead of on disk.
   # Create the bucket first, then uncomment, set the bucket name, and run `terraform init -migrate-state`.
- backend "gcs" {
+  backend "gcs" {
     bucket = "cc-kaushik-515115-tfstate"
     prefix = "session-01"
   }
