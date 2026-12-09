@@ -26,6 +26,8 @@ From **Billing → Reports**: project `cc-kaushik-515115`, 16 Nov to 9 Dec 2026,
 
 **Forecast:** Billing Reports forecasts **€62.62** without credits by 31 Dec, already **over the €60 budget**, with everything switched off between sessions. The reason is the GKE fee: about €2.19 every day, nodes or not. With credits counted, my bill is €0: the free trial pays it. The GKE free tier also covers the fee for one zonal cluster, but the budget excludes all credits, so it still counts it.
 
+**Budget alert:** the email "100% of budget expected to be reached" (forecasted spend, €60) arrived on 9 Dec 2026, the same day I created the budget. No extra charge: the free-trial credits still pay the bill, but at the current rate the platform costs more than Helix Pharma's budget even while switched off.
+
 ## What it would cost for a month in production
 
 The workshops switch everything off after each session; Helix Pharma's platform has to run every hour of a 30-day month (730 hours). GKE fee: measured (€2.19 a day). Dataflow: measured in session 8 (the replay cost ~$0.06 for ~17 worker-minutes ≈ $0.21 per worker-hour). Everything else: list prices for europe-west3.
