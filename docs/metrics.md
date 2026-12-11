@@ -1,6 +1,6 @@
 # Helix Pharma (SHP07) — Lane Delay Metrics
 
-**Targets:** 99% on time on every lane (<= 24 hours late) | 60-second freshness | $60/month budget
+**Targets:** 99% on time on every lane (<= 24 hours late) | 60-second freshness | $200/month budget (raised from $60 on 11 Dec 2026)
 
 | Mode | Origin | Destination | Trade Lane | Shipments | Avg Delay (hrs) | On-Time Rate (%) | Target (%) | Status |
 |---|---|---|---|---:|---:|---:|---:|---|

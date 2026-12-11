@@ -1,8 +1,8 @@
 # Cost estimate
 
-Launch customer: **Helix Pharma (SHP07)** (budget **$60 per month**). Targets: 99% on time on every lane, 60-second freshness. Lanes: ICN-FRA, SIN-LHR, HKG-LAX, all AIR, so their events arrive through the App Engine webhook and Pub/Sub, not Kafka.
+Launch customer: **Helix Pharma (SHP07)** (budget **$200 per month**, raised from $60 on 11 Dec 2026). Targets: 99% on time on every lane, 60-second freshness. Lanes: ICN-FRA, SIN-LHR, HKG-LAX, all AIR, so their events arrive through the App Engine webhook and Pub/Sub, not Kafka.
 
-My billing account is in euros; I treat €1 ≈ $1, as the workshop suggests. The budget "Freight platform" is €60.
+My billing account is in euros; I treat €1 ≈ $1, as the workshop suggests. The budget "Freight platform" was €60 until 11 Dec 2026, then €200.
 
 ## What you've spent so far
 
@@ -24,7 +24,7 @@ From **Billing → Reports**: project `cc-kaushik-515115`, 16 Nov to 9 Dec 2026,
 
 **Why the report starts on 2 December:** Reports for this billing account (`0191F3-…`) shows no spend before 2 Dec, although I ran GKE and Kafka from 23 Nov. The project was most likely billed to a different billing account before then, which I can't read. So €18.51 covers **2-9 Dec only**; the real total since 16 Nov is higher.
 
-**Forecast:** Billing Reports forecasts **€62.62** without credits by 31 Dec, already **over the €60 budget**, with everything switched off between sessions. The reason is the GKE fee: about €2.19 every day, nodes or not. With credits counted, my bill is €0: the free trial pays it. The GKE free tier also covers the fee for one zonal cluster, but the budget excludes all credits, so it still counts it.
+**Forecast:** Billing Reports forecasts **€62.62** without credits by 31 Dec, **over the old €60 budget**, about a third of the new €200 budget, with everything switched off between sessions. The reason is the GKE fee: about €2.19 every day, nodes or not. With credits counted, my bill is €0: the free trial pays it. The GKE free tier also covers the fee for one zonal cluster, but the budget excludes all credits, so it still counts it.
 
 **Budget alert:** the email "100% of budget expected to be reached" (forecasted spend, €60) arrived on 9 Dec 2026, the same day I created the budget. No extra charge: the free-trial credits still pay the bill, but at the current rate the platform costs more than Helix Pharma's budget even while switched off.
 
@@ -47,12 +47,15 @@ The workshops switch everything off after each session; Helix Pharma's platform 
 
 ## Against the budget
 
-- **As built, I'm over: ~€340 a month against $60, about 5.5 times the budget.** Even switched off between sessions, the forecast for December is €62.62, over the budget.
+Helix's budget was raised from $60 to **$200 per month** on 11 Dec 2026 (`project/shippers.md`). Where a section above says €60, that was the budget I measured against at the time.
+
+- **As built, still over: ~€340 a month against $200, about 1.7 times the budget.** Switched off between sessions, the December forecast (€62.62) is about a third of it.
+- **Helix only, keeping Dataflow (~€165), is now under the budget**, with about €35 to spare. The 60-second speed layer is affordable; what pushes the platform over is GKE and Kafka (~€180), which Helix doesn't use.
 - **The most expensive parts:**
   - **Dataflow** (~€155): it's there for the 60-second freshness target; a streaming job must run every hour to keep the ops view 3-5 seconds behind.
-  - **GKE and Kafka** (~€180 together): Helix doesn't need them at all, because its lanes are AIR and air events come through Pub/Sub. Kafka serves the ocean shippers.
+  - **GKE and Kafka** (~€180 together): Helix doesn't need them, because its lanes are AIR and air events come through Pub/Sub. Kafka serves the ocean shippers.
 - **What I'd change first:**
   1. **Delete the GKE cluster for Helix**, rather than scaling it to 0. Even empty, it costs €2.19 a day (79% of my real spend so far).
-  2. **Replace Dataflow with the Pub/Sub BigQuery subscription** that already exists (`air-events-to-bigquery` → `freight.air_events_raw`, 38-125 ms ingest measured in session 6), plus a view that parses the JSON, removes duplicates (`ROW_NUMBER()` over `event_id`) and computes on time per lane. That puts the platform at ~€5-10 a month, **under the budget**, and still well inside 60 seconds.
-  3. Move the freshness alert from `air-events-dataflow` to `air-events-to-bigquery`.
-- **What Helix would lose:** Beam's windowing and the per-event archive in Cloud Storage. A Pub/Sub Cloud Storage subscription can replace the archive cheaply, and its batching also eases the small-files problem (1,902 files today). The Kappa replay would then read that archive.
+  2. **Keep Dataflow for Helix.** At $200 it fits, and one pipeline gives deduplication, windows and the raw archive together (ADR 003).
+  3. **Keep the lean option as the fallback:** the Pub/Sub BigQuery subscription that already exists (`air-events-to-bigquery` → `freight.air_events_raw`, 38-125 ms ingest), plus a view that parses the JSON, removes duplicates (`ROW_NUMBER()` over `event_id`) and computes on time per lane: ~€5-10 a month, still well inside 60 seconds. I'd switch to it if the budget were cut again.
+- **What Helix would lose with the lean option:** Beam's windowing and the per-event archive in Cloud Storage. A Pub/Sub Cloud Storage subscription can replace the archive cheaply, and its batching also eases the small-files problem (1,902 files today).

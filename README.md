@@ -40,7 +40,7 @@ Sessions run 16:30–19:00 in seminar room 1.4.
 
 ## My platform: Helix Pharma (SHP07)
 
-Air events for Helix Pharma's three AIR lanes (ICN-FRA, SIN-LHR, HKG-LAX) arrive through the App Engine webhook into Pub/Sub; a Dataflow job writes them to BigQuery for the ops view. Targets: 99% on time per lane, 60-second freshness, $60 per month.
+Air events for Helix Pharma's three AIR lanes (ICN-FRA, SIN-LHR, HKG-LAX) arrive through the App Engine webhook into Pub/Sub; a Dataflow job writes them to BigQuery for the ops view. Targets: 99% on time per lane, 60-second freshness, $200 per month (raised from $60 on 11 Dec 2026).
 
 ### How I'd hear that the platform has stopped being fresh
 
@@ -48,7 +48,7 @@ A Cloud Monitoring alert, **"Air events are waiting too long"** (Terraform in `s
 
 **Drill (9 Dec 2026, threshold 3 minutes):** test event published 17:42:28; threshold crossed 17:45:28; incident opened and email sent 17:52, **about 9 min 40 s after the event, 6 min 42 s after the threshold was crossed** (metric delay + 60 s duration + evaluation). With the real 1-minute threshold I'd hear about a stale ops view about 7-8 minutes after it starts. The first email went to spam: the sender is now marked "not spam"; in production I'd add a second channel.
 
-A budget, "Freight platform" (€60 ≈ $60/month, credits excluded), emails at 50% and 90%, and when spend is forecast to pass 100%. Billing Reports forecasts €62.62 for December, over the budget, mostly the GKE management fee (€2.19/day even with 0 nodes). Cost estimate: [docs/cost-estimate.md](docs/cost-estimate.md).
+A budget, "Freight platform" (€200 ≈ $200/month since 11 Dec 2026, €60 before; credits excluded), emails at 50% and 90%, and when spend is forecast to pass 100%. Billing Reports forecasts €62.62 for December (over the old €60, about a third of the new €200), mostly the GKE management fee (€2.19/day even with 0 nodes). Cost estimate: [docs/cost-estimate.md](docs/cost-estimate.md).
 
 ### CI
 

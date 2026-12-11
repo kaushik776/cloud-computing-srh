@@ -26,3 +26,5 @@ We chose **Pub/Sub**, because it meets the 60-second target with a large margin,
   - **Replay** works only within retention configured in advance (7 days on `air-events-debug`, via `seek`), while Kafka keeps 30 days by default. I would extend retention, or rely on the raw archive, if Helix needed longer replay.
   - **Duplicates:** Pub/Sub delivers at least once, and carriers resend (18 duplicates in 200 messages, each with its own message ID), so every consumer must deduplicate on `event_id`.
   - **Two ingest paths:** the platform now has two ingest paths (Kafka for ocean, Pub/Sub for air), so the processing layer must read and merge both.
+
+**Update, 2026-12-11:** Helix's budget was raised from $60 to $200/month. The decision still holds: Kafka on GKE (~$110-145 for one node, plus ~€66 a month GKE fee) would take most or all of the new budget, while Pub/Sub costs almost nothing at Helix's volume.
