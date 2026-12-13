@@ -9,8 +9,8 @@ The design treats the company as real: paid plans for software, no free trials, 
 | Requirement | What it touches in today's platform | Keep, change, add or remove | Priority |
 |---|---|---|---|
 | 1. From one shipper to 25 | `live_events` and `live_status` hold all shippers in one table; the archive mixes all shippers in one folder; the pipeline drops the schema v2 feed | **Keep** one shared pipeline. **Change** to one BigQuery dataset and one archive folder per shipper. **Add** onboarding by one new entry in Terraform, a parser that turns every incoming format into one, and a delete job per shipper | **Now** |
-| 2. Cost per shipper | GKE and Kafka (~€180 a month), Dataflow (~€155), the budget alert | **Remove** GKE and Kafka; ocean events use Pub/Sub, like air. **Add** a cost label per shipper. **Change** the budget alert to the new total | **Now** |
-| 3. Staying up | GKE and the Dataflow worker run in one zone; the archive is in one region; App Engine can't move to another region | **Change** the webhook to Cloud Run, Dataflow to Streaming Engine with regional placement, and the archive to two regions with 15-minute replication. **Add** a tested rebuild in the second region | **Now** |
+| 2. Cost per shipper | GKE and Kafka ($209.90 a month), Dataflow ($150.88), the budget alert | **Remove** GKE and Kafka; ocean events use Pub/Sub, like air. **Add** a cost label per shipper. **Change** the budget alert to the new total | **Now** |
+| 3. Staying up | GKE runs in one zone, and so does part of the Dataflow job; the archive is in one region; App Engine can't move to another region | **Change** the webhook to Cloud Run and the archive to two regions with 15-minute replication. **Add** an alert and a tested restart for Dataflow, and a tested rebuild in the second region | **Now** |
 | 4. A bigger team | One project, Terraform state in Cloud Shell, CI that only checks | **Add** a staging project, remote Terraform state, deployment by pipeline after approval, and a runbook for each alert. **Change** GitHub to a paid plan | **Now** |
 | 5. An API for shippers | Nothing today; it would read the per-shipper datasets | **Add** a Cloud Run API: sign-in per shipper, a request limit per shipper, small pages, and answers from a summary table instead of raw events | **Later:** month 4 |
 | 6. A market benchmark | `carrier_reliability_batch` has on-time results, but no report | **Add** a daily report of each shipper's own carriers **now**. **Add** the market average **later**, only for lanes with 5 or more shippers | **Own report now, average later:** month 5 |
@@ -21,7 +21,7 @@ The design treats the company as real: paid plans for software, no free trials, 
 
 | If we lose | Data lost at most (RPO) | Back within (RTO) | How |
 |---|---|---|---|
-| One zone | 0 | Minutes | Pub/Sub, BigQuery and Cloud Run cover several zones; Dataflow starts new workers in another zone |
+| One zone | 0 | Minutes | Pub/Sub, BigQuery and Cloud Run cover several zones; Dataflow starts new workers in another zone, or we restart the job and refill from the archive |
 | The region | 1 hour (15 minutes planned) | 1 hour | Rebuild with Terraform in the second region, then reload from the copied archive |
 
 99.5% allows about 3 hours 39 minutes of downtime a month, so one region loss still fits. The 1 hour is a target until we rehearse it.

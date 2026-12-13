@@ -30,32 +30,53 @@ From **Billing → Reports**: project `cc-kaushik-515115`, 16 Nov to 9 Dec 2026,
 
 ## What it would cost for a month in production
 
-The workshops switch everything off after each session; Helix Pharma's platform has to run every hour of a 30-day month (730 hours). GKE fee: measured (€2.19 a day). Dataflow: measured in session 8 (the replay cost ~$0.06 for ~17 worker-minutes ≈ $0.21 per worker-hour). Everything else: list prices for europe-west3.
+The workshops switch everything off after each session; Helix Pharma's platform has to run every hour of the month (730 hours). These are Google's list prices for Frankfurt (europe-west3) times the sizes in my code, so they replace my earlier estimates. Check: session 8 measured about $0.21 per worker-hour for Dataflow; the list price gives $0.207.
 
 | Part of your platform | What runs | Per month |
 |---|---|---|
-| GKE control plane | Zonal cluster `freight`, $0.10/hour | ~€66 at list price (€0 if the GKE free tier for one zonal cluster applies) |
-| Kafka on GKE | 1 × e2-standard-4 node all month + 3 broker disks | ~€115 |
-| Speed layer: Dataflow streaming job | 1 worker (2 vCPU) all month, Pub/Sub → BigQuery, 3-5 s behind | ~€155 (more with Streaming Engine) |
-| Networking | Cluster networking, Dataflow ↔ Kafka traffic | ~€5 (€1.52 measured over 8 mostly idle days) |
-| Ingest: App Engine webhook + Pub/Sub | Standard instance, small air-event volume | ~€0-5 (mostly free tier) |
-| BigQuery + Cloud Storage | < 10 GB storage, < 1 TB queries, archive | ~€0-2 |
-| Monitoring alert, dashboard, budget | Session 10 | ~€0-1 |
-| **Total as built** (GKE + Kafka + Dataflow) | | **~€340** |
-| **Helix only** (no GKE, Kafka, Dataflow kept) | | **~€165** |
-| **Helix lean** (no GKE, no Dataflow: Pub/Sub BigQuery subscription + view) | | **~€5-10** |
+| Dataflow | 1 × e2-standard-2 worker, 30 GB disk, IP address | $150.88 |
+| Webhook, Pub/Sub, BigQuery | Inside Google Cloud's free monthly amounts | $0 |
+| **Helix only** | | **$150.88** |
+| GKE management fee | Zonal cluster `freight` | $73.00 |
+| Kafka's machine | 1 × e2-standard-4 | $126.05 |
+| Kafka's disks and IP address | 60 GB in total | $10.85 |
+| **Total as built** | | **$360.78** |
+
+Network, monitoring and the raw archive depend on traffic and aren't included. Together they were €1.63 on my bill for 2-9 Dec 2026.
 
 ## Against the budget
 
-Helix's budget was raised from $60 to **$200 per month** on 11 Dec 2026 (`project/shippers.md`). Where a section above says €60, that was the budget I measured against at the time.
+Helix's budget was raised from $60 to **$200 a month** on 11 Dec 2026 (`project/shippers.md`). Where a section above says €60, that was the budget at the time.
 
-- **As built, still over: ~€340 a month against $200, about 1.7 times the budget.** Switched off between sessions, the December forecast (€62.62) is about a third of it.
-- **Helix only, keeping Dataflow (~€165), is now under the budget**, with about €35 to spare. The 60-second speed layer is affordable; what pushes the platform over is GKE and Kafka (~€180), which Helix doesn't use.
-- **The most expensive parts:**
-  - **Dataflow** (~€155): it's there for the 60-second freshness target; a streaming job must run every hour to keep the ops view 3-5 seconds behind.
-  - **GKE and Kafka** (~€180 together): Helix doesn't need them, because its lanes are AIR and air events come through Pub/Sub. Kafka serves the ocean shippers.
-- **What I'd change first:**
-  1. **Delete the GKE cluster for Helix**, rather than scaling it to 0. Even empty, it costs €2.19 a day (79% of my real spend so far).
-  2. **Keep Dataflow for Helix.** At $200 it fits, and one pipeline gives deduplication, windows and the raw archive together (ADR 003).
-  3. **Keep the lean option as the fallback:** the Pub/Sub BigQuery subscription that already exists (`air-events-to-bigquery` → `freight.air_events_raw`, 38-125 ms ingest), plus a view that parses the JSON, removes duplicates (`ROW_NUMBER()` over `event_id`) and computes on time per lane: ~€5-10 a month, still well inside 60 seconds. I'd switch to it if the budget were cut again.
-- **What Helix would lose with the lean option:** Beam's windowing and the per-event archive in Cloud Storage. A Pub/Sub Cloud Storage subscription can replace the archive cheaply, and its batching also eases the small-files problem (1,902 files today).
+- **Helix only: $150.88, so $49.12 under budget.**
+- **Everything as built: $360.78, so $160.78 over.** The reason is Kafka on GKE, $209.90 a month. Helix doesn't use it, because its lanes are all air.
+- **Most expensive part Helix needs:** Dataflow. It keeps the ops view inside 60 seconds, so one worker has to run every hour.
+- **What I'd change first:** delete the GKE cluster. Scaling it to 0 isn't enough, because the management fee stays: €2.19 a day on my bill.
+- **If the budget were cut again:** stop Dataflow and use the Pub/Sub to BigQuery subscription that already exists, with a view that removes duplicates. Helix would lose Beam's windows and the raw archive that Dataflow writes.
+
+## Cost at 25 shippers
+
+For the [redesign](architecture/v2.md). Budget: half of Helix's $200, so an average of **$100 per shipper, $2,500 a month** for 25.
+
+| Part | Shared or per shipper | Per month, all 25 | Per shipper |
+|---|---|---|---|
+| Dataflow: 1 worker, plus its charge per GB | Shared | $152.84 | $6.11 |
+| PagerDuty Professional: 6 people × $21 | Shared | $126.00 | $5.04 |
+| Webhook on Cloud Run: 1 vCPU, 0.5 GiB, always on | Shared | $59.92 | $2.40 |
+| GitHub Team: 6 people × $4 | Shared | $24.00 | $0.96 |
+| Staging: Dataflow for 40 test hours | Shared | $8.27 | $0.33 |
+| Pub/Sub: into the topic and on to Dataflow | Shared | $3.82 | $0.15 |
+| Ops view: one refresh a minute, day and night | Per shipper | $440.67 | $17.63 |
+| Raw archive: two regions, after one year | Per shipper | $71.11 | $2.84 |
+| BigQuery: writes, and storage after one year | Per shipper | $5.16 | $0.21 |
+| Report on the shipper's own carriers, daily | Per shipper | $1.59 | $0.06 |
+| Delay check, every minute | Helix only | $5.06 | $0.20 |
+| Audit archive, after one year | Helix only | $2.84 | $0.11 |
+| **Total** | | **$901.28** | **$36.05** |
+
+- **Against the budget:** $1,598.72 a month under. It leaves room for the API and the benchmark, which aren't costed yet.
+- **The 26th shipper adds $23.55 a month:** $17.63 for its ops view, $5.33 for the raw archive and $0.59 for the rest. The shared parts don't grow.
+- **What I had to change to get here:** today's `live_status` view reads every stored event on each refresh. With 25 shippers that would cost $2,297 a month after one month of data, and more every month. A small table with each shipment's latest status, plus today's events, stays at $440.67.
+- **First cut if we go over:** refresh the other 24 shippers' screens every 5 minutes instead of every minute. That saves $338 a month, and Helix keeps its 60 seconds.
+
+**What I assume:** four times today's events is 20 a second (the generators send 5 today), about 345 bytes each, and the same number for every shipper. One Dataflow worker is enough for that; I haven't load-tested it. Google's free amounts aren't deducted. Prices were read on 13 Dec 2026.
