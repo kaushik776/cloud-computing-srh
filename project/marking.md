@@ -62,11 +62,9 @@ Present in whatever format you like: slides, a document or your diagrams. A live
 
 Your board is me and every other student in the room that day, not only the ones with your launch customer. I score all four criteria on the levels above. Every student present rates you from 1 to 5 on three of them: explains your design, handles what-if questions, and defends your redesign. Use the table as a guide: 1 is missing, 5 is excellent.
 
-Peers rate in Microsoft Forms, straight after each presentation and before the next one starts. Scan the QR code on screen, sign in with your SRH account, pick who you're rating, and give the three ratings. It takes about a minute. Use the same form for every presenter that day. Rate everyone who presents, whatever their launch customer, but don't rate yourself.
+Peers rate in Mentimeter, straight after each presentation and before the next one starts: join with the code on screen and move three sliders. It takes under a minute. Votes are anonymous, and nobody sees the results. Rate everyone who presents that day, whatever their launch customer, but don't rate yourself.
 
-Votes are private: no other student sees who voted or how, and only I see the responses. The sign-in is there so that each person votes once per presenter, and nobody rates themselves.
-
-Your board mark is 80% my score and 20% your peers' average. For each presenter I drop the highest and the lowest peer vote, then average the rest.
+Your board mark is 80% my score and 20% your peers' average.
 
 ### The questions
 
