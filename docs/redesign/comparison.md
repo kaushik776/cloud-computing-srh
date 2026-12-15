@@ -29,7 +29,8 @@ v1 is the platform as built for Helix Pharma in sessions 1 to 10, run end to end
 | about 19:20 | Acknowledged in the incident | about 10:40 |
 | 19:24 | Escalation email: still delayed 10 minutes on | about 14:40 |
 | 19:27:55 | The shipment arrived | 18:37 |
-| 19:28:05 | Delay check: 0 delayed; the incidents close by themselves | 18:47 |
+| 19:28:05 | Delay check: 0 delayed | 18:47 |
+| 19:33 | Both incidents closed by themselves | about 23:40 |
 
 Most of the 6 minutes before the email are Google's: the log-based metric and the alert each add a few minutes. The check itself finds a delay within a minute.
 
