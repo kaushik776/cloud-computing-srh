@@ -31,6 +31,11 @@ resource "google_storage_bucket" "dataflow" {
   public_access_prevention    = "enforced"
   force_destroy               = true
 
+  # Temporary files: no need to keep deleted ones for 7 days.
+  soft_delete_policy {
+    retention_duration_seconds = 0
+  }
+
   lifecycle_rule {
     condition {
       age = 7

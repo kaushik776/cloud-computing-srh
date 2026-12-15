@@ -37,3 +37,10 @@ variable "webhook_min_instances" {
   type        = number
   default     = 0
 }
+
+# Set in terraform.tfvars (not in Git), e.g. tester = "user:you@example.com"
+variable "tester" {
+  description = "Who may act as Helix's reader for the isolation test"
+  type        = string
+  default     = null
+}

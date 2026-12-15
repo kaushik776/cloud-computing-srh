@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the v2 pipeline on Dataflow. Run it from this folder, with ~/v2beam active.
+# Starts the v2 pipeline on Dataflow. Run it from this folder, with ~/beam active.
 set -euo pipefail
 
 PROJECT_ID=$(gcloud config get-value project 2>/dev/null)
