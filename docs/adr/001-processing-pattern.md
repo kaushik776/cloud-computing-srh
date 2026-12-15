@@ -1,7 +1,7 @@
 # ADR 001: Use a lightweight Lambda pattern over Kappa
 
 ## Status
-Accepted
+Replaced by ADR 007
 
 Date: 2026-11-23
 
