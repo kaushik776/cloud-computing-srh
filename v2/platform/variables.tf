@@ -23,3 +23,17 @@ variable "shippers" {
     SHP07 = "Helix Pharma"
   }
 }
+
+variable "webhook_image" {
+  description = "The webhook's container image; null until it has been built"
+  type        = string
+  default     = null
+}
+
+# The design runs 1 instance all the time ($59.92 a month, so carriers never
+# wait for a cold start). While building, 0 keeps the cost near nothing.
+variable "webhook_min_instances" {
+  description = "Webhook instances kept running even with no traffic"
+  type        = number
+  default     = 0
+}
