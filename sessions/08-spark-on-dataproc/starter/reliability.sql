@@ -17,18 +17,21 @@ delayed AS (
   FROM events
   WHERE event_type = 'DELAYED'
 )
--- TODO: for each carrier and arrival_date, return
---   shipments_arrived   how many shipments arrived
---   shipments_delayed   how many of those reported a delay
---   on_time_share       the share that didn't, rounded to 3 decimals
---
--- Join arrivals to delayed, then group. Think about what a shipment that never
--- reported a delay looks like after the join, and about what a duplicate
--- event would do to your counts.
---
--- Write `* 1.0` before dividing, so Spark and BigQuery both divide as decimals.
+-- For each carrier and arrival day: shipments arrived, how many of those
+-- reported a delay, and the share that didn't.
+-- LEFT JOIN keeps shipments that were never delayed (d.shipment_id is NULL,
+-- and COUNT skips NULLs). COUNT(DISTINCT ...) ignores duplicate events.
+-- * 1.0 makes both Spark and BigQuery divide as decimals.
 SELECT
   a.carrier,
-  a.arrival_date
+  a.arrival_date,
+  COUNT(DISTINCT a.shipment_id) AS shipments_arrived,
+  COUNT(DISTINCT d.shipment_id) AS shipments_delayed,
+  ROUND(
+    (COUNT(DISTINCT a.shipment_id) - COUNT(DISTINCT d.shipment_id)) * 1.0
+      / COUNT(DISTINCT a.shipment_id),
+    3) AS on_time_share
 FROM arrivals AS a
+LEFT JOIN delayed AS d
+  ON a.shipment_id = d.shipment_id
 GROUP BY a.carrier, a.arrival_date
