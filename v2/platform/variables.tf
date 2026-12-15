@@ -44,3 +44,20 @@ variable "tester" {
   type        = string
   default     = null
 }
+
+variable "delay_check_image" {
+  description = "The delay check's container image; null until it has been built"
+  type        = string
+  default     = null
+}
+
+variable "oncall_email" {
+  description = "The named person on call for Helix's delay alert (terraform.tfvars only)"
+  type        = string
+}
+
+variable "escalation_email" {
+  description = "Who gets the alert if a delay is still open after 10 minutes; null means oncall_email"
+  type        = string
+  default     = null
+}
