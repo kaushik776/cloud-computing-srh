@@ -61,3 +61,26 @@ variable "escalation_email" {
   type        = string
   default     = null
 }
+
+variable "billing_account" {
+  description = "The billing account ID, like 01A2B3-C4D5E6-F7G8H9 (terraform.tfvars only)"
+  type        = string
+}
+
+variable "platform_budget" {
+  description = "Monthly budget for the whole platform: $100 a shipper on average, times 25"
+  type        = number
+  default     = 2500
+}
+
+variable "helix_budget" {
+  description = "Monthly budget for Helix's own parts; the average shipper budget"
+  type        = number
+  default     = 100
+}
+
+variable "budget_drill" {
+  description = "Adds a 1-euro budget whose email tests the alert path"
+  type        = bool
+  default     = false
+}
