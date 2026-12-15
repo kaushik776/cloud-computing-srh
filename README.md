@@ -1,48 +1,83 @@
-# Cloud Computing and Data Architectures — SRH Hamburg, Winter 2026
+# Freight platform for Helix Pharma (SHP07)
 
-Over five weeks you build a freight-analytics data platform on Google Cloud, layer by layer, then redesign it and defend it at an architecture board.
+My platform for the course Cloud Computing and Data Architectures at SRH Hamburg, winter 2026, on Google Cloud: project `cc-kaushik-515115`, region `europe-west3` (Frankfurt). The course material is in [sham100768/cloud-computing-srh](https://github.com/sham100768/cloud-computing-srh).
 
-Sessions run 16:30–19:00 in seminar room 1.4.
+## What it does for Helix
 
-## Start here
-1. Read the [course overview](COURSE_OVERVIEW.md)
-2. [Set up Google Cloud](setup/gcp.md)
-3. [Set up Databricks Free Edition](setup/databricks.md)
-4. Fork this repo in session 3: your fork holds your own project, and it's what you hand in.
+Helix Pharma ships temperature-controlled medicines by air on three lanes: ICN-FRA, SIN-LHR and HKG-LAX. Airlines send flight events to a webhook. The platform shows each shipment's latest status within seconds, keeps a raw copy of every event, and measures on-time performance per lane and carrier.
 
-## Schedule
-| # | Date | Session |
-|---|---|---|
-| 01 | 2026-11-16 | [Cloud architecture and GCP fundamentals](sessions/01-cloud-architecture-and-gcp-fundamentals) |
-| 02 | 2026-11-18 | [Storing data in the cloud](sessions/02-storing-data-in-the-cloud) |
-| 03 | 2026-11-20 | [Batch, streams and architecture patterns](sessions/03-batch-streams-and-architecture-patterns) |
-| 04 | 2026-11-23 | [Docker and Kubernetes on GKE](sessions/04-docker-and-kubernetes-on-gke) |
-| 05 | 2026-11-25 | [Kafka on GKE](sessions/05-kafka-on-gke) |
-| 06 | 2026-11-30 | [Pub/Sub and App Engine](sessions/06-pub-sub-and-app-engine) |
-| 07 | 2026-12-02 | [Dataflow](sessions/07-dataflow) |
-| 08 | 2026-12-03 | [Spark on Dataproc](sessions/08-spark-on-dataproc) |
-| 09 | 2026-12-04 | [Databricks](sessions/09-databricks) |
-| 10 | 2026-12-09 | [Production readiness and project lab](sessions/10-production-readiness-and-project-lab) |
-| 11 | 2026-12-10 | [Evolution brief](sessions/11-evolution-brief) |
-| 12 | 2026-12-11 | [Redesign lab](sessions/12-redesign-lab) |
-| 13 | 2026-12-14 | [AI foundations and project lab](sessions/13-ai-foundations-and-project-lab) |
-| 14 | 2026-12-16 | [Architecture board: shippers 1-3](sessions/14-architecture-board-shippers-1-3) |
-| 15 | 2026-12-18 | [Architecture board: shippers 4-7](sessions/15-architecture-board-shippers-4-7) |
+| Target | Result in the 11 Dec 2026 run |
+|---|---|
+| Ops view at most 60 seconds behind | 0-1 s |
+| 99% on time on every lane | 0 late of 4 shipments on its lanes: too few to prove 99%. See [metrics](docs/metrics.md) |
+| $200 a month | $150.88 for Helix's part; $360.78 for everything as built. See [cost estimate](docs/cost-estimate.md) |
 
-## Repo layout
-- `setup/` — account setup guides
-- `sessions/` — one folder per session: slides, workshop, starter code, notes
-- `project/` — brief, report template, marking criteria
-- `architecture/` — reference architecture
-- `event-generator/` — the shipment event generator used from session 2
+## Architecture
 
----
+```mermaid
+flowchart LR
+  airlines["<b>Airlines</b><br/>air events"] --> webhook["<b>Webhook</b><br/>App Engine<br/>$0"]
+  webhook --> pubsub["<b>Pub/Sub</b><br/>air-events<br/>$0"]
+  pubsub --> dataflow["<b>Dataflow</b><br/>parse, drop duplicates<br/>1 worker · $150.88"]
+  dataflow --> bigquery["<b>BigQuery</b><br/>live_events<br/>$0"]
+  bigquery --> ops["<b>Ops view</b><br/>live_status"]
+  dataflow -->|"before parsing"| archive["<b>Raw archive</b><br/>Cloud Storage<br/>by traffic"]
+  ocean["<b>Ocean carriers</b><br/>ocean events"] -.-> kafka["<b>Kafka on GKE</b><br/>3 brokers<br/>$209.90"]
+  kafka -.-> dataflow
 
-## My platform: Helix Pharma (SHP07)
+  classDef main fill:#ffffff,stroke:#7c3aed,stroke-width:2px,color:#1c2530
+  classDef side fill:#ffffff,stroke:#7c3aed,color:#1c2530,stroke-dasharray:5 4
+  class airlines,webhook,pubsub,dataflow,bigquery,ops,archive main
+  class ocean,kafka side
+```
 
-Air events for Helix Pharma's three AIR lanes (ICN-FRA, SIN-LHR, HKG-LAX) arrive through the App Engine webhook into Pub/Sub; a Dataflow job writes them to BigQuery for the ops view. Targets: 99% on time per lane, 60-second freshness, $200 per month (raised from $60 on 11 Dec 2026).
+Solid: Helix's path. Dashed: the ocean path, for shippers with sea freight; Helix doesn't use it. Costs are per month, running every hour.
 
-### How I'd hear that the platform has stopped being fresh
+- **As built:** [architecture v1](docs/architecture/v1.md) and the [decisions (ADRs)](docs/adr/).
+- **Redesign for 25 shippers:** [architecture v2](docs/architecture/v2.md), [impact](docs/redesign/impact.md) and [migration plan](docs/redesign/migration-plan.md).
+
+## Deploy from scratch
+
+In Cloud Shell, from `~/cloud-computing-srh`. In each Terraform folder, first copy `terraform.tfvars.example` to `terraform.tfvars` and fill it in (it's gitignored), then run `terraform init` and `terraform apply`.
+
+| Step | Folder in `sessions/` | What to run | What it creates |
+|---|---|---|---|
+| 0 | none | `gcloud config set project cc-kaushik-515115`, then `gcloud app create --region=europe-west3` | The App Engine app, once per project |
+| 1 | `01-cloud-architecture-and-gcp-fundamentals/starter` | Terraform | The raw bucket |
+| 2 | `02-storing-data-in-the-cloud/starter` | Terraform, then `./load.sh` | BigQuery `freight` with rates, bookings and schedules |
+| 3 | `04-docker-and-kubernetes-on-gke/starter` | Terraform; push the generator image; `kubectl apply -f k8s/generator.yaml` | The GKE cluster, Artifact Registry and the generator |
+| 4 | `05-kafka-on-gke/starter` | `./install-strimzi.sh`, then `kubectl apply` for `kafka/kafka-cluster.yaml`, the topic, the client and `kafka/producer.yaml` | Kafka, `ocean-events` and the ocean producer |
+| 5 | `06-pub-sub-and-app-engine/starter` | Terraform, then `gcloud app deploy` in `app/` | Pub/Sub `air-events`, its subscriptions and the webhook |
+| 6 | `07-dataflow/starter` | `kafka/open-kafka-to-vpc.sh`, Terraform, then `./run-on-dataflow.sh` in `pipeline/` with its virtual environment | Dataflow `freight-live`, `live_events`, `live_status` and the archive |
+| 7 | `10-production-readiness-and-project-lab/starter` | Terraform | The alert, the dashboard and the budget |
+
+Spark on Dataproc (session 8) is created for a backfill and deleted afterwards; it isn't part of the running platform.
+
+## Switch it off
+
+The Dataflow job bills every hour it runs. Drain it, which finishes the work in flight and then stops, and scale the cluster to zero nodes:
+
+```bash
+JOB=$(gcloud dataflow jobs list --region europe-west3 --status=active --format='value(id)' --limit=1)
+gcloud dataflow jobs drain $JOB --region europe-west3
+cd ~/cloud-computing-srh/sessions/04-docker-and-kubernetes-on-gke/starter
+terraform apply -var node_count=0
+gcloud dataflow jobs list --region europe-west3 --status=active
+gcloud compute instances list
+```
+
+The last two commands should list nothing. Still billed while off: the GKE management fee (about €2.19 a day), Kafka's disks and what's stored. App Engine, Pub/Sub and BigQuery charge only for what they handle. I never run `terraform destroy`: it would delete Kafka's log and the BigQuery history, and an App Engine app can't be created again in another region.
+
+## Not in Terraform, and why
+
+- **The App Engine app** (`gcloud app create`): created once by hand, as in session 6. Its region can never change.
+- **Kubernetes objects:** the generator, Kafka and the producer are YAML files in the repo, applied with `kubectl`. In code, but not in Terraform.
+- **The generator image:** built and pushed to Artifact Registry from the command line.
+- **`terraform.tfvars`:** holds the alert email and the billing account, so it stays out of the repo.
+- **GitHub Actions:** switched on by hand in the fork.
+- **Terraform state:** a local file in Cloud Shell. The redesign moves it to a bucket.
+
+## How I'd hear that the platform has stopped being fresh
 
 A Cloud Monitoring alert, **"Air events are waiting too long"** (Terraform in `sessions/10-production-readiness-and-project-lab/starter`), emails me when the oldest unread air event in the `air-events-dataflow` subscription is older than **1 minute** for at least a minute. Helix's target is 60 seconds and 1 minute is the shortest Pub/Sub reports, so the alert fires *at* the target, never before it. A dashboard, "Freight platform", shows the backlog, the age of the oldest event against the alert line, and Dataflow's system lag.
 
@@ -50,6 +85,6 @@ A Cloud Monitoring alert, **"Air events are waiting too long"** (Terraform in `s
 
 A budget, "Freight platform" (€200 ≈ $200/month since 11 Dec 2026, €60 before; credits excluded), emails at 50% and 90%, and when spend is forecast to pass 100%. Billing Reports forecasts €62.62 for December (over the old €60, about a third of the new €200), mostly the GKE management fee (€2.19/day even with 0 nodes). Cost estimate: [docs/cost-estimate.md](docs/cost-estimate.md).
 
-### CI
+## CI
 
 `.github/workflows/ci.yml` runs on every push and pull request: `terraform fmt -check`, `terraform validate` in every Terraform folder, the event generator's tests and the session 7 pipeline tests (13). Its first catch was my own session 1 stretch code (unformatted, fixed before CI went in). PR #1 went red on a badly formatted line, then green after `terraform fmt`, and was merged.
