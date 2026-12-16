@@ -129,11 +129,16 @@ resource "google_monitoring_alert_policy" "delay_check_silent" {
 
   conditions {
     display_name = "No calls to v2-delay-check for 5 minutes"
-    condition_absent {
-      filter   = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"v2-delay-check\""
-      duration = "300s"
+    # Drill on 16 Dec 2026: an absence condition sent nothing in 31 minutes.
+    # Instead: fewer than 1 call in 5 minutes, and no data counts as a failure.
+    condition_threshold {
+      filter                  = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"v2-delay-check\""
+      comparison              = "COMPARISON_LT"
+      threshold_value         = 1
+      duration                = "60s"
+      evaluation_missing_data = "EVALUATION_MISSING_DATA_ACTIVE"
       aggregations {
-        alignment_period     = "60s"
+        alignment_period     = "300s"
         per_series_aligner   = "ALIGN_SUM"
         cross_series_reducer = "REDUCE_SUM"
       }
