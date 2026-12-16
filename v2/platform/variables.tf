@@ -84,3 +84,15 @@ variable "budget_drill" {
   type        = bool
   default     = false
 }
+
+# A shipper that leaves is removed from var.shippers and added here with the
+# date it left. Terraform then deletes its dataset, reader and archive
+# subscription, and a lifecycle rule deletes its archive folder
+# (runbook: v2/runbooks/shipper-leaves.md).
+variable "departed_shippers" {
+  description = "Shippers that have left, with the date they left (YYYY-MM-DD)"
+  type        = map(string)
+  default = {
+    SHP08 = "2026-12-16" # onboarding and leaving drill
+  }
+}

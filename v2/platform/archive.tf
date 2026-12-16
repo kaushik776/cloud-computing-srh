@@ -11,6 +11,21 @@ resource "google_storage_bucket" "archive" {
     data_locations = ["EUROPE-WEST3", "EUROPE-WEST1"]
   }
 
+  # A shipper that has left: every file in its folder written up to the day it
+  # left is deleted. Google runs lifecycle rules about once a day.
+  dynamic "lifecycle_rule" {
+    for_each = var.departed_shippers
+    content {
+      condition {
+        matches_prefix = ["${lifecycle_rule.key}/"]
+        created_before = formatdate("YYYY-MM-DD", timeadd("${lifecycle_rule.value}T00:00:00Z", "24h"))
+      }
+      action {
+        type = "Delete"
+      }
+    }
+  }
+
   labels     = local.labels
   depends_on = [google_project_service.services]
 }
