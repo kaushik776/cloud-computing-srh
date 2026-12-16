@@ -12,6 +12,7 @@ The services each shipper pays for, from [v2.md](../docs/architecture/v2.md) and
 | Raw archive | At most 1 hour of events lost if Frankfurt fails (15 minutes planned) | Copied to Belgium with turbo replication |
 | Helix audit archive | Kept 7 years, cannot be deleted | Retention policy on its bucket |
 | Budget | $100 a shipper on average; an email at 50%, 90% and forecast 100% | Budgets "v2: all shippers" and "v2: Helix Pharma (SHP07)" |
+| Market benchmark | Each shipper's carriers per lane against the average of all shippers on that lane; only lanes with 5 or more shippers, no names; refreshed daily | View benchmark in each shipper's dataset; job v2-nightly-benchmark |
 
 99.5% allows about 3 hours 39 minutes of failure a month. An alert goes to the person on call when about 5 of the last 60 minutes failed.
 
@@ -23,4 +24,4 @@ The Helix budget counts only Helix's own parts (its dataset, archive folder, aud
 
 - A second region running all the time: a lost region is rebuilt with Terraform, back within 1 hour.
 - Data from other shippers. Each shipper sees only its own.
-- Yet: the API and the market benchmark.
+- Yet: the API.
