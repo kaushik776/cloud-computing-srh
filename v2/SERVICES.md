@@ -15,6 +15,10 @@ The services each shipper pays for, from [v2.md](../docs/architecture/v2.md) and
 
 99.5% allows about 3 hours 39 minutes of failure a month. An alert goes to the person on call when about 5 of the last 60 minutes failed.
 
+The budgets count what carries the label platform=v2 (or shipper=shp07): Dataflow, the datasets, the archives and, since 16 Dec 2026, the BigQuery queries of the nightly rebuild and the delay check. Monitoring, logging and network carry no labels, so in this shared course project the budget sees most of the bill but not all of it. In production v2 runs in its own Google Cloud project ([v2.md](../docs/architecture/v2.md)), and the platform budget filters by that project, so it counts everything.
+
+The Helix budget counts only Helix's own parts (its dataset, archive folder, audit archive and delay check). It warns if one shipper's own parts grow towards the per-shipper average.
+
 ## Not provided
 
 - A second region running all the time: a lost region is rebuilt with Terraform, back within 1 hour.

@@ -36,7 +36,9 @@ def delayed_shipments():
         ORDER BY event_time
     """
     config = bigquery.QueryJobConfig(
-        query_parameters=[bigquery.ArrayQueryParameter("problems", "STRING", list(PROBLEMS))]
+        query_parameters=[bigquery.ArrayQueryParameter("problems", "STRING", list(PROBLEMS))],
+        # Labels: the v2 budgets count this query (v2/platform/budget.tf).
+        labels={"platform": "v2", "shipper": SHIPPER.lower(), "job": "delay-check"},
     )
     return [dict(row) for row in _client.query(query, job_config=config, location=LOCATION).result()]
 

@@ -124,7 +124,7 @@ resource "google_cloud_scheduler_job" "nightly_status" {
     headers     = { "Content-Type" = "application/json" }
     body = base64encode(jsonencode({
       jobReference  = { projectId = var.project_id, location = var.region }
-      configuration = { query = { query = local.nightly_sql, useLegacySql = false } }
+      configuration = { labels = { platform = "v2", job = "nightly-status" }, query = { query = local.nightly_sql, useLegacySql = false } }
     }))
 
     oauth_token {
