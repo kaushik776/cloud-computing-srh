@@ -13,7 +13,7 @@ The design treats the company as real: paid plans for software, no free trials, 
 | 3. Staying up | GKE runs in one zone, and so does part of the Dataflow job; the archive is in one region; App Engine can't move to another region | **Change** the webhook to Cloud Run and the archive to two regions with 15-minute replication. **Add** an alert and a tested restart for Dataflow, and a tested rebuild in the second region | **Now** |
 | 4. A bigger team | One project, Terraform state in Cloud Shell, CI that only checks | **Add** a staging project, remote Terraform state, deployment by pipeline after approval, and a runbook for each alert. **Change** GitHub to a paid plan | **Now** |
 | 5. An API for shippers | Nothing today; it would read the per-shipper datasets | **Add** a Cloud Run API: sign-in per shipper, a request limit per shipper, small pages, and answers from a summary table instead of raw events | **Later:** month 4 |
-| 6. A market benchmark | `carrier_reliability_batch` has on-time results, but no report | **Add** a daily report of each shipper's own carriers **now**. **Add** the market average **later**, only for lanes with 5 or more shippers | **Own report now, average later:** month 5 |
+| 6. A market benchmark | `carrier_reliability_batch` has on-time results, but no report | **Add** a daily report of each shipper's own carriers and the market average, only for lanes with 5 or more shippers and 20 or more shipments ([ADR 009](../adr/009-market-benchmark-from-launch.md)) | **Now** (was month 5) |
 | Helix 1: every event and change kept 7 years, audited | The archive has no retention rule; `live_events` has no record of changes; nothing shows who changed a figure | **Keep** the raw archive as the source. **Add** a locked 7-year archive for Helix, a history table where rows are only added, the source event and code version on each reported figure, and audit logs | **Now** |
 | Helix 2: a person answers within 10 minutes | One email alert to me, about late data, not late shipments; it took 9 min 40 s and went to spam | **Add** a check for delayed Helix shipments and a paid on-call tool that calls the next person after 10 minutes | **Now** |
 
@@ -39,7 +39,7 @@ The design treats the company as real: paid plans for software, no free trials, 
 ## Where the requirements pull against each other
 
 - **Deletion in 30 days against 7 years of history.** Decision: separate storage for Helix's audit records, with its own retention, as above.
-- **Isolation against the benchmark.** Shippers may be competitors, and a lane with one or two gives them away. Decision: no shipper names, only averages, and only with 5 or more shippers on the lane.
+- **Isolation against the benchmark.** Shippers may be competitors, and a lane with one or two gives them away. Decision: no shipper names, only averages, and only with 5 or more shippers and 20 or more shipments on the lane; on from launch, held back per lane by that rule (ADR 009).
 - **Staying up against cost.** Decision: protect against losing a zone automatically, and against losing a region with a rebuild.
 
 ## What I assume
