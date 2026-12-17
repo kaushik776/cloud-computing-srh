@@ -38,7 +38,8 @@ resource "google_storage_bucket" "dataflow" {
 
   lifecycle_rule {
     condition {
-      age = 7
+      age            = 7
+      matches_prefix = ["temp/", "staging/"] # not templates/
     }
     action {
       type = "Delete"

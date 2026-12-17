@@ -1,0 +1,6 @@
+# Builds the pipeline's Flex Template image. Kaniko, because Cloud Build's
+# own Docker can't unpack the Dataflow base image ("invalid tar header").
+#   gcloud builds submit --region <region> --config cloudbuild.yaml --substitutions _IMAGE=<image>
+steps:
+  - name: gcr.io/kaniko-project/executor:latest
+    args: ["--destination=${_IMAGE}", "--context=dir:///workspace", "--cache=false"]

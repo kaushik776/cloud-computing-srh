@@ -11,3 +11,8 @@ region = "europe-west1"
 
 # No Helix delay check in staging: it would page the person on call.
 delay_check_image = null
+
+# Terraform starts the pipeline itself (change 10). Built with:
+#   gcloud builds submit --region europe-west1 --config ../pipeline/cloudbuild.yaml \
+#     --substitutions _IMAGE=<the image below> ../pipeline
+pipeline_image = "europe-west1-docker.pkg.dev/cc-kaushik-515115/v2stg/pipeline:2"

@@ -1,6 +1,6 @@
 # v1 and v2, compared
 
-v1 is the platform as built for Helix Pharma in sessions 1 to 10, run end to end on 11 Dec 2026. v2 is the redesign for 25 shippers ([v2.md](../architecture/v2.md)), built in [v2/](../../v2/) and tested on 15 Dec 2026. Both run in the same project; every v2 resource has v2 in its name. Every number below was measured on 15 Dec 2026 unless it says otherwise.
+v1 is the platform as built for Helix Pharma in sessions 1 to 10, run end to end on 11 Dec 2026. v2 is the redesign for 25 shippers ([v2.md](../architecture/v2.md)), built in [v2/](../../v2/) and tested from 15 to 17 Dec 2026. Both run in the same project; every v2 resource has v2 in its name. Every number below was measured on 15 Dec 2026 unless it gives another date.
 
 ## What was measured
 
@@ -18,6 +18,18 @@ v1 is the platform as built for Helix Pharma in sessions 1 to 10, run end to end
 | Carrier report | None | Per shipper, its own carriers only; SHP05: BLC 1 of 2 shipments delayed, 46 hours | 6 |
 | Alert | Air events waiting over 1 minute; email 9 min 40 s after the test (9 Dec drill) | Delayed Helix shipment: email 6 min 42 s after the delay, acknowledged, escalated | Helix 8 |
 | Terraform state | A local file in each session folder | One versioned bucket | 4 |
+| The webhook breaks (drill, 16 Dec) | Never tested | Email "carrier intake is failing" 8 min after the break; fixed by Terraform in 1 minute | 3 |
+| Dataflow's zone fails (16 Dec) | One zone, never tested | Restarted in europe-west3-b: writing resumed after 3 min 24 s; 1,440 of 1,440 events, 0 duplicates; the webhook accepted every event meanwhile | 3 |
+| 10 times the events (load test, 17 Dec) | Not measured | 100,000 events: Pub/Sub took 4,200 a second, one Dataflow worker about 600 a second after a 10-minute warm-up; 0 lost, 0 duplicates | 3 |
+| Up to 3 Dataflow workers (load test 2, 17 Dec) | Not possible | Grew from 1 to 3 workers by itself, best rate about 800 a second, but writing paused 3.5 minutes while work moved to the new workers: 18 min 43 s to catch up against 16 min 45 s with 1. Kept at 1 worker | 3 |
+| The region fails (drill, 17 Dec) | Never tested; App Engine can't move | Staging built from nothing in Belgium and 16 Dec replayed from the archive: all 5,777 events back, 0 duplicates, about 8 minutes after `terraform apply` started. Found one bug (views created before their tables), fixed | 3 (ADR 004) |
+| Terraform starts Dataflow (17 Dec, staging) | Started by hand | A Flex Template job started by `terraform apply`; a test event reached BigQuery 2 minutes after it was sent | 4 |
+| Tests on every push (17 Dec) | v1 tests only | GitHub Actions also runs the v2 pipeline, webhook and delay check tests: 17 tests, green | 4 |
+| A new shipper (16 Dec) | Code changes in the pipeline and the table | One line in Terraform: 11 resources; its first event in its own archive folder 4 minutes later | 1 |
+| A shipper leaves (16 and 17 Dec) | Its rows sit in the shared table | One line: dataset and access gone at once, archive folder empty the next day; an event for it goes to the dead letters | 1 |
+| Market benchmark (16 Dec) | None | 9 of 10 ocean lanes shown, the 10th had fewer than 5 shippers (from 17 Dec a lane also needs 20 shipments; still 9 shown); no air lane, as air has 4 shippers; Helix's reader gets its own view (27 rows) and Access Denied on the market table and on SHP01's view | 6 |
+| Budget alert (drill, 15 Dec) | Email only, never tested | A 1 euro drill budget: email 11 minutes after it was created | 2 |
+| The delay check stops (drill, 16 Dec) | Nothing would notice | Email about 10 minutes after the check was paused | Helix 8 |
 
 ## The Helix delay drill, 15 Dec 2026 (UTC)
 
@@ -39,8 +51,8 @@ Most of the 6 minutes before the email are Google's: the log-based metric and th
 | | v1 | v2 |
 |---|---|---|
 | Serves | Helix only | 25 shippers |
-| Total | $360.78 as built: $150.88 for Helix's part, $209.90 for Kafka on GKE | $901.28 |
-| Per shipper | $360.78 | $36.05, against a budget of $100 |
+| Total | $360.78 as built: $150.88 for Helix's part, $209.90 for Kafka on GKE | $904.46 |
+| Per shipper | $360.78 | $36.18, against a budget of $100 |
 | Ops view at 25 shippers, after one month of data | $2,297, and growing | $440.67, flat |
 
 Google's list prices for Frankfurt, times 730 hours; details in [cost-estimate.md](../cost-estimate.md).
@@ -50,11 +62,11 @@ Google's list prices for Frankfurt, times 730 hours; details in [cost-estimate.m
 - The webhook runs 0 instances when idle; the design keeps 1 running ($59.92 a month) so carriers never wait for a start. Set webhook_min_instances to 1.
 - PagerDuty and GitHub Team aren't bought. Google's email alerts stand in, so the escalation is time-based: it fires after 10 minutes even if someone acknowledged.
 - Helix's audit retention isn't locked, because a lock can never be undone; it is locked in production after staging (migration plan, phase 6).
-- One project and no staging environment yet.
-- The archive is in two regions, but rebuilding in Belgium (ADR 004) wasn't tested.
-- The Dataflow job is started by a script in the repo, not by Terraform.
+- Staging and production share one project; they are kept apart by their names (v2stg, v2) and Terraform workspaces.
+- Terraform starts the Dataflow job in staging; production still starts it with run-on-dataflow.sh until its image is built there.
 - The drill's two events were written straight into BigQuery, marked schema_version drill, because Dataflow was drained by then.
-- The API and the market benchmark come later.
+- The API comes later, in month 4. The market benchmark is built.
+- Dataflow stays at 1 worker: more workers were tested and weren't faster at catching up.
 - Kafka and GKE still exist; they are deleted after the board.
 
 ## Time

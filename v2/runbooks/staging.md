@@ -7,14 +7,19 @@ Staging is the same Terraform as production with `env = "v2stg"`, its own Terraf
 ```bash
 cd v2/platform
 terraform workspace select staging        # or: terraform workspace new staging
-terraform apply -var-file=terraform.tfvars -var-file=staging.tfvars
-cd ../pipeline
-ENV=v2stg REGION=europe-west1 ./run-on-dataflow.sh
+terraform apply -var-file=terraform.tfvars -var-file=staging.tfvars   # also starts Dataflow
 cd ../recovery
 python replay_archive.py --project <project> --topic v2stg-events --since <time of the last good data>
 ```
 
 For a real region loss, the same steps run against production's names (`env = "v2"`, region europe-west1) and the copied archive.
+
+If the pipeline image doesn't exist yet in that region, build it first (pipeline_image in staging.tfvars), or start the job by hand with `ENV=v2stg REGION=europe-west1 ./run-on-dataflow.sh`:
+
+```bash
+gcloud builds submit --region europe-west1 --config ../pipeline/cloudbuild.yaml \
+  --substitutions _IMAGE=europe-west1-docker.pkg.dev/<project>/v2stg/pipeline:<n> ../pipeline
+```
 
 ## Test a change
 

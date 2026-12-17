@@ -72,11 +72,13 @@ For the [redesign](architecture/v2.md). Budget: half of Helix's $200, so an aver
 | Report on the shipper's own carriers, daily | Per shipper | $1.59 | $0.06 |
 | Delay check, every minute | Helix only | $5.06 | $0.20 |
 | Audit archive, after one year | Helix only | $2.84 | $0.11 |
-| **Total** | | **$901.28** | **$36.05** |
+| Market benchmark: the daily market table, and each shipper reading its view | Shared and per shipper | $3.18 | $0.13 |
+| **Total** | | **$904.46** | **$36.18** |
 
-- **Against the budget:** $1,598.72 a month under. It leaves room for the API and the benchmark, which aren't costed yet.
-- **The 26th shipper adds $23.55 a month:** $17.63 for its ops view, $5.33 for the raw archive and $0.59 for the rest. The shared parts don't grow.
+- **Against the budget:** $1,595.54 a month under. It leaves room for the API, which isn't costed yet.
+- **The 26th shipper adds $23.68 a month:** $17.63 for its ops view, $5.33 for the raw archive and $0.72 for the rest. The shared parts don't grow.
+- **The benchmark costs $3.18:** the nightly market table reads the same columns over 30 days as the 25 carrier reports together ($1.59), and each shipper reading its own view once a day costs the same again.
 - **What I had to change to get here:** today's `live_status` view reads every stored event on each refresh. With 25 shippers that would cost $2,297 a month after one month of data, and more every month. A small table with each shipment's latest status, plus today's events, stays at $440.67.
 - **First cut if we go over:** refresh the other 24 shippers' screens every 5 minutes instead of every minute. That saves $338 a month, and Helix keeps its 60 seconds.
 
-**What I assume:** four times today's events is 20 a second (the generators send 5 today), about 345 bytes each, and the same number for every shipper. One Dataflow worker is enough for that; I haven't load-tested it. Google's free amounts aren't deducted. Prices were read on 13 Dec 2026.
+**What I assume:** four times today's events is 20 a second (the generators send 5 today), about 345 bytes each, and the same number for every shipper. One Dataflow worker is enough for that: in a load test on 17 Dec 2026 it handled about 600 events a second. Google's free amounts aren't deducted. Prices were read on 13 Dec 2026.

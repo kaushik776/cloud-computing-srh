@@ -23,6 +23,6 @@ For one zone: Pub/Sub, BigQuery and Cloud Run already run across zones, and Data
 ## Consequences
 - **Cost:** fast copying adds about $0.68 a month (17 GiB of new files at $0.04 per GiB), inside the $71.11 archive cost.
 - **Data lost:** at most 15 minutes. The target is 1 hour.
-- **Back within:** a target of 1 hour. It stays a target until we rehearse the rebuild in staging, which we do every three months.
+- **Back within:** a target of 1 hour. Rehearsed on 17 Dec 2026: staging built from nothing in Belgium with Terraform, then a day of events replayed from the archive (v2/recovery/replay_archive.py): all 5,777 back, 0 duplicates, about 8 minutes after `terraform apply` started. We repeat it every three months (runbook: v2/runbooks/staging.md).
 - **Freshness:** normal outside an outage. After a rebuild, the ops view comes back first for open shipments, from the last 30 days of the archive; older history follows.
 - **What gets harder:** BigQuery's own data stays in Frankfurt. If that region is lost, the history is rebuilt from the archive, which takes longer than the ops view.
