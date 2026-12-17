@@ -29,6 +29,8 @@ v1 is the platform as built for Helix Pharma in sessions 1 to 10, run end to end
 | A shipper leaves (16 and 17 Dec) | Its rows sit in the shared table | One line: dataset and access gone at once, archive folder empty the next day; an event for it goes to the dead letters | 1 |
 | Market benchmark (16 Dec) | None | 9 of 10 ocean lanes shown, the 10th had fewer than 5 shippers (from 17 Dec a lane also needs 20 shipments; still 9 shown); no air lane, as air has 4 shippers; Helix's reader gets its own view (27 rows) and Access Denied on the market table and on SHP01's view | 6 |
 | Budget alert (drill, 15 Dec) | Email only, never tested | A 1 euro drill budget: email 11 minutes after it was created | 2 |
+| A Helix shipment is delayed (drill 2, 17 Dec) | Email about late data after 9 min 40 s, in spam | Log-based alert instead of metric-based: found 58 s after it was sent, email after about 1 minute, acknowledged after about 2 (first drill, 15 Dec: email after 6 min 42 s) | Helix 8 |
+| On time per lane (simulation, 17 Dec) | 4 shipments, too few to tell | 900 Helix shipments in staging, a known number late: v2 reported 99.0%, 99.3% and 98.0% per lane, exactly as injected, 0 duplicates. The carrier report groups by carrier, not lane, so a per-lane view is needed | Helix |
 | The delay check stops (drill, 16 Dec) | Nothing would notice | Email about 10 minutes after the check was paused | Helix 8 |
 
 ## The Helix delay drill, 15 Dec 2026 (UTC)

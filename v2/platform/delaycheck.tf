@@ -124,31 +124,27 @@ locals {
   delayed_filter = "resource.type=\"cloud_run_revision\" AND metric.type=\"logging.googleapis.com/user/${google_logging_metric.helix_delayed.name}\""
 }
 
-# Fast: a Helix shipment has been found delayed for one minute.
+# Fast: the delay check has just logged a delayed Helix shipment. A log-based
+# alert fires as soon as the line arrives; the metric-based one it replaced
+# took 6 min 42 s to email in the 15 Dec 2026 drill.
 resource "google_monitoring_alert_policy" "helix_delay" {
   display_name = "${local.prod ? "" : "${var.env}: "}Helix shipment delayed"
   combiner     = "OR"
   severity     = "CRITICAL"
 
   conditions {
-    display_name = "A Helix shipment's latest status is DELAYED or CUSTOMS_HOLD"
+    display_name = "The delay check found a Helix shipment DELAYED or in CUSTOMS_HOLD"
 
-    condition_threshold {
-      filter                  = local.delayed_filter
-      comparison              = "COMPARISON_GT"
-      threshold_value         = 0
-      duration                = "60s"
-      evaluation_missing_data = "EVALUATION_MISSING_DATA_INACTIVE"
-
-      aggregations {
-        alignment_period     = "60s"
-        per_series_aligner   = "ALIGN_SUM"
-        cross_series_reducer = "REDUCE_SUM"
-      }
+    condition_matched_log {
+      filter = google_logging_metric.helix_delayed.filter
     }
   }
 
   alert_strategy {
+    # One email per 5 minutes at most, while the delay stays open.
+    notification_rate_limit {
+      period = "300s"
+    }
     auto_close = "1800s"
   }
 
