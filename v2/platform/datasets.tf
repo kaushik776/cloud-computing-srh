@@ -3,7 +3,7 @@
 resource "google_bigquery_dataset" "shipper" {
   for_each = var.shippers
 
-  dataset_id                 = "v2_${lower(each.key)}"
+  dataset_id                 = "${var.env}_${lower(each.key)}"
   friendly_name              = each.value
   location                   = var.region
   delete_contents_on_destroy = true # removing a shipper from the list deletes its data
@@ -51,8 +51,8 @@ resource "google_bigquery_table" "events" {
 resource "google_service_account" "reader" {
   for_each = var.shippers
 
-  account_id   = "v2-reader-${lower(each.key)}"
-  display_name = "v2: reads ${each.value}'s data only"
+  account_id   = "${var.env}-reader-${lower(each.key)}"
+  display_name = "${var.env}: reads ${each.value}'s data only"
 }
 
 resource "google_bigquery_dataset_iam_member" "reader" {

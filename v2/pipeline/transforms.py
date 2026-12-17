@@ -96,6 +96,9 @@ def to_row(event):
     }
 
 
-def table_for(row, project):
-    """The shipper's own table: SHP07 -> <project>:v2_shp07.events"""
-    return f"{project}:v2_{row['shipper_id'].lower()}.events"
+def table_for(row, project, env="v2"):
+    """The shipper's own table: SHP07 -> <project>:v2_shp07.events
+
+    env is the environment: v2 is production, v2stg the staging copy.
+    """
+    return f"{project}:{env}_{row['shipper_id'].lower()}.events"

@@ -3,8 +3,8 @@
 # delay is still open 10 minutes later. Runbook: v2/runbooks/helix-delay.md
 
 resource "google_service_account" "delay_check" {
-  account_id   = "v2-delay-check"
-  display_name = "v2: Helix delay check"
+  account_id   = "${var.env}-delay-check"
+  display_name = "${var.env}: Helix delay check"
 }
 
 # It reads Helix's dataset only.
@@ -24,7 +24,7 @@ resource "google_project_iam_member" "delay_check_jobs" {
 resource "google_cloud_run_v2_service" "delay_check" {
   count = var.delay_check_image == null ? 0 : 1
 
-  name                = "v2-delay-check"
+  name                = "${var.env}-delay-check"
   location            = var.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = false
@@ -73,7 +73,7 @@ resource "google_cloud_run_v2_service_iam_member" "delay_check_invoker" {
 resource "google_cloud_scheduler_job" "delay_check" {
   count = var.delay_check_image == null ? 0 : 1
 
-  name             = "v2-helix-delay-check"
+  name             = "${var.env}-helix-delay-check"
   region           = var.region
   schedule         = "* * * * *"
   time_zone        = "Etc/UTC"
@@ -94,27 +94,27 @@ resource "google_cloud_scheduler_job" "delay_check" {
 
 # One count per ERROR line, that is per delayed Helix shipment per minute.
 resource "google_logging_metric" "helix_delayed" {
-  name   = "v2-helix-delayed-shipments"
-  filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"v2-delay-check\" AND jsonPayload.check=\"delay-check\" AND jsonPayload.delayed_shipment:*"
+  name   = "${var.env}-helix-delayed-shipments"
+  filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${var.env}-delay-check\" AND jsonPayload.check=\"delay-check\" AND jsonPayload.delayed_shipment:*"
 
   metric_descriptor {
     metric_kind  = "DELTA"
     value_type   = "INT64"
     unit         = "1"
-    display_name = "v2: delayed Helix shipments found"
+    display_name = "${var.env}: delayed Helix shipments found"
   }
 }
 
 # Who is called. Both addresses are in terraform.tfvars, not in Git.
 resource "google_monitoring_notification_channel" "oncall" {
-  display_name = "v2: person on call"
+  display_name = "${var.env}: person on call"
   type         = "email"
   labels       = { email_address = var.oncall_email }
   user_labels  = local.labels
 }
 
 resource "google_monitoring_notification_channel" "escalation" {
-  display_name = "v2: escalation"
+  display_name = "${var.env}: escalation"
   type         = "email"
   labels       = { email_address = coalesce(var.escalation_email, var.oncall_email) }
   user_labels  = local.labels
@@ -126,7 +126,7 @@ locals {
 
 # Fast: a Helix shipment has been found delayed for one minute.
 resource "google_monitoring_alert_policy" "helix_delay" {
-  display_name = "Helix shipment delayed"
+  display_name = "${local.prod ? "" : "${var.env}: "}Helix shipment delayed"
   combiner     = "OR"
   severity     = "CRITICAL"
 
@@ -163,7 +163,7 @@ resource "google_monitoring_alert_policy" "helix_delay" {
 
 # Escalation: the delay is still open 10 minutes later.
 resource "google_monitoring_alert_policy" "helix_delay_escalation" {
-  display_name = "Helix delay not fixed after 10 minutes"
+  display_name = "${local.prod ? "" : "${var.env}: "}Helix delay not fixed after 10 minutes"
   combiner     = "OR"
   severity     = "CRITICAL"
 

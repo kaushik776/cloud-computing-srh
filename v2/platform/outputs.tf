@@ -13,7 +13,7 @@ output "archive_bucket" {
 }
 
 output "audit_bucket" {
-  value = google_storage_bucket.audit.name
+  value = local.prod ? google_storage_bucket.audit[0].name : null
 }
 
 output "webhook_url" {

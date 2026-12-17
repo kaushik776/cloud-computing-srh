@@ -14,14 +14,14 @@ locals {
 
   benchmark_sql = <<-SQL
     BEGIN TRANSACTION;
-    DELETE FROM `${var.project_id}.v2_market.lane_benchmark` WHERE TRUE;
-    INSERT INTO `${var.project_id}.v2_market.lane_benchmark`
+    DELETE FROM `${var.project_id}.${var.env}_market.lane_benchmark` WHERE TRUE;
+    INSERT INTO `${var.project_id}.${var.env}_market.lane_benchmark`
     WITH shipments AS (
       SELECT shipper_id, mode, origin, destination, shipment_id,
              LOGICAL_OR(event_type = 'DELAYED') AS delayed,
              MAX(IF(event_type = 'DELAYED', delay_hours, NULL)) AS delay_hours
       FROM (
-        ${join("\n    UNION ALL\n", [for id in keys(var.shippers) : "SELECT shipper_id, mode, origin, destination, shipment_id, event_type, delay_hours FROM `${var.project_id}.v2_${lower(id)}.events` WHERE event_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)"])}
+        ${join("\n    UNION ALL\n", [for id in keys(var.shippers) : "SELECT shipper_id, mode, origin, destination, shipment_id, event_type, delay_hours FROM `${var.project_id}.${var.env}_${lower(id)}.events` WHERE event_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)"])}
       )
       WHERE origin IS NOT NULL AND destination IS NOT NULL
       GROUP BY shipper_id, mode, origin, destination, shipment_id
@@ -42,7 +42,7 @@ locals {
 
 # Shared by the platform, not by any shipper: no shipper label.
 resource "google_bigquery_dataset" "market" {
-  dataset_id    = "v2_market"
+  dataset_id    = "${var.env}_market"
   friendly_name = "Market benchmark (no shipper names)"
   location      = var.region
   labels        = local.labels
@@ -92,7 +92,7 @@ resource "google_bigquery_table" "benchmark" {
       WITH own AS (
         SELECT mode, origin, destination, carrier, shipment_id,
                LOGICAL_OR(event_type = 'DELAYED') AS delayed
-        FROM `${var.project_id}.v2_${lower(each.key)}.events`
+        FROM `${var.project_id}.${var.env}_${lower(each.key)}.events`
         WHERE event_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
           AND origin IS NOT NULL AND destination IS NOT NULL
         GROUP BY mode, origin, destination, carrier, shipment_id
@@ -103,7 +103,7 @@ resource "google_bigquery_table" "benchmark" {
              ANY_VALUE(m.pct_delayed) AS market_pct_delayed,
              IF(ANY_VALUE(m.pct_delayed) IS NULL, 'not enough shippers or shipments on this lane', 'market average') AS market
       FROM own AS o
-      LEFT JOIN `${var.project_id}.v2_market.lane_benchmark` AS m
+      LEFT JOIN `${var.project_id}.${var.env}_market.lane_benchmark` AS m
         ON m.mode = o.mode AND m.origin = o.origin AND m.destination = o.destination
       GROUP BY o.mode, lane, o.carrier
       ORDER BY lane, o.carrier
@@ -111,7 +111,7 @@ resource "google_bigquery_table" "benchmark" {
   }
 
   labels     = merge(local.labels, { shipper = lower(each.key) })
-  depends_on = [google_bigquery_table.lane_benchmark]
+  depends_on = [google_bigquery_table.lane_benchmark, google_bigquery_table.events]
 }
 
 # The authorised view: each shipper's benchmark view may read the market table.
@@ -128,7 +128,7 @@ resource "google_bigquery_dataset_access" "benchmark_view" {
 
 # Refreshed daily, after the nightly status rebuild.
 resource "google_cloud_scheduler_job" "nightly_benchmark" {
-  name      = "v2-nightly-benchmark"
+  name      = "${var.env}-nightly-benchmark"
   region    = var.region
   schedule  = "30 2 * * *"
   time_zone = "Etc/UTC"
@@ -139,7 +139,7 @@ resource "google_cloud_scheduler_job" "nightly_benchmark" {
     headers     = { "Content-Type" = "application/json" }
     body = base64encode(jsonencode({
       jobReference  = { projectId = var.project_id, location = var.region }
-      configuration = { labels = { platform = "v2", job = "benchmark" }, query = { query = local.benchmark_sql, useLegacySql = false } }
+      configuration = { labels = { platform = var.env, job = "benchmark" }, query = { query = local.benchmark_sql, useLegacySql = false } }
     }))
 
     oauth_token {

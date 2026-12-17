@@ -13,6 +13,7 @@ provider "google" {
 }
 
 resource "google_project_service" "budgets" {
+  count              = local.prod ? 1 : 0
   service            = "billingbudgets.googleapis.com"
   disable_on_destroy = false
 }
@@ -36,7 +37,7 @@ locals {
 }
 
 resource "google_billing_budget" "v2" {
-  for_each        = local.budgets
+  for_each        = local.prod ? local.budgets : {}
   provider        = google.billing
   billing_account = var.billing_account
   display_name    = each.value.name
@@ -77,7 +78,7 @@ resource "google_billing_budget" "v2" {
 # already passed, so its email proves the alert reaches the person on call.
 # Set budget_drill = false after the email has come.
 resource "google_billing_budget" "drill" {
-  count           = var.budget_drill ? 1 : 0
+  count           = local.prod && var.budget_drill ? 1 : 0
   provider        = google.billing
   billing_account = var.billing_account
   display_name    = "v2: drill, 1 euro"
@@ -102,4 +103,9 @@ resource "google_billing_budget" "drill" {
   }
 
   depends_on = [google_project_service.budgets]
+}
+
+moved {
+  from = google_project_service.budgets
+  to   = google_project_service.budgets[0]
 }

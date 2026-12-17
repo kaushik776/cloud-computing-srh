@@ -1,6 +1,10 @@
 locals {
+  # v2 is production. Any other name, such as v2stg, is a copy for testing:
+  # same code, its own names, and none of the production-only parts below.
+  prod = var.env == "v2"
+
   labels = {
-    platform = "v2"
+    platform = var.env
   }
 }
 

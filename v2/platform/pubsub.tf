@@ -2,7 +2,7 @@
 # the shipper on each message as the attribute shipper_id; everything after
 # it uses that attribute to keep shippers apart.
 resource "google_pubsub_topic" "events" {
-  name                       = "v2-events"
+  name                       = "${var.env}-events"
   message_retention_duration = "604800s" # 7 days, so a subscriber can catch up after an outage
 
   labels     = local.labels

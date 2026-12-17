@@ -48,6 +48,7 @@ def run(argv=None):
     parser.add_argument("--subscription", help="projects/<project>/subscriptions/v2-events-dataflow")
     parser.add_argument("--dead-letter-topic", help="projects/<project>/topics/v2-dead-letters")
     parser.add_argument("--shippers", default="SHP01,SHP02,SHP03,SHP04,SHP05,SHP06,SHP07")
+    parser.add_argument("--env", default="v2", help="v2 is production; v2stg writes to the staging datasets")
     args, beam_args = parser.parse_known_args(argv)
     shippers = set(args.shippers.split(","))
 
@@ -83,7 +84,7 @@ def run(argv=None):
         from apache_beam.io.gcp.pubsub import PubsubMessage
 
         rows | "Write to the shipper's table" >> beam.io.WriteToBigQuery(
-            table=lambda row: table_for(row, project),
+            table=lambda row: table_for(row, project, args.env),
             schema=EVENTS_SCHEMA,
             create_disposition=beam.io.BigQueryDisposition.CREATE_NEVER,
             write_disposition=beam.io.BigQueryDisposition.WRITE_APPEND,

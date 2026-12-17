@@ -9,8 +9,8 @@ resource "google_project_service" "compute" {
 
 # The workers run as their own account, with only what the pipeline needs.
 resource "google_service_account" "dataflow" {
-  account_id   = "v2-dataflow"
-  display_name = "v2: the Dataflow pipeline"
+  account_id   = "${var.env}-dataflow"
+  display_name = "${var.env}: the Dataflow pipeline"
 }
 
 locals {
@@ -25,7 +25,7 @@ resource "google_project_iam_member" "dataflow_worker" {
 
 # Where Dataflow stages the code and keeps temporary files, for 7 days.
 resource "google_storage_bucket" "dataflow" {
-  name                        = "${var.project_id}-v2-dataflow"
+  name                        = "${var.project_id}-${var.env}-dataflow"
   location                    = var.region
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
@@ -58,7 +58,7 @@ resource "google_storage_bucket_iam_member" "dataflow_temp" {
 # The pipeline's own subscription, so it gets every event without taking
 # them from the archive or the debug subscription.
 resource "google_pubsub_subscription" "dataflow" {
-  name                 = "v2-events-dataflow"
+  name                 = "${var.env}-events-dataflow"
   topic                = google_pubsub_topic.events.id
   ack_deadline_seconds = 60
   labels               = local.labels

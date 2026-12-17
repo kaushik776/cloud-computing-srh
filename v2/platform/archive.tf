@@ -1,7 +1,7 @@
 # The raw archive (ADR 004): kept in Frankfurt and Belgium, with new files
 # copied to Belgium within 15 minutes (turbo replication).
 resource "google_storage_bucket" "archive" {
-  name                        = "${var.project_id}-v2-archive"
+  name                        = "${var.project_id}-${var.env}-archive"
   location                    = "EU"
   rpo                         = "ASYNC_TURBO"
   uniform_bucket_level_access = true
@@ -43,7 +43,7 @@ resource "google_storage_bucket_iam_member" "archive_writer" {
 resource "google_pubsub_subscription" "archive" {
   for_each = var.shippers
 
-  name   = "v2-archive-${lower(each.key)}"
+  name   = "${var.env}-archive-${lower(each.key)}"
   topic  = google_pubsub_topic.events.id
   filter = "attributes.shipper_id = \"${each.key}\""
 

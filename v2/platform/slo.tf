@@ -4,7 +4,7 @@
 # Carrier intake: Google calls the webhook every minute from 3 continents.
 resource "google_monitoring_uptime_check_config" "webhook" {
   count            = var.webhook_image == null ? 0 : 1
-  display_name     = "v2: carrier webhook"
+  display_name     = "${var.env}: carrier webhook"
   period           = "60s"
   timeout          = "10s"
   selected_regions = ["EUROPE", "USA_VIRGINIA", "ASIA_PACIFIC"]
@@ -32,8 +32,8 @@ resource "google_monitoring_uptime_check_config" "webhook" {
 }
 
 resource "google_monitoring_custom_service" "v2" {
-  for_each     = { intake = "v2: carrier intake", ops-view = "v2: ops view" }
-  service_id   = "v2-${each.key}"
+  for_each     = { intake = "${var.env}: carrier intake", ops-view = "${var.env}: ops view" }
+  service_id   = "${var.env}-${each.key}"
   display_name = each.value
 }
 
@@ -72,13 +72,13 @@ resource "google_monitoring_slo" "ops_view" {
       good_service_filter = join(" AND ", [
         "metric.type=\"run.googleapis.com/request_count\"",
         "resource.type=\"cloud_run_revision\"",
-        "resource.labels.service_name=\"v2-delay-check\"",
+        "resource.labels.service_name=\"${var.env}-delay-check\"",
         "metric.labels.response_code_class=\"2xx\"",
       ])
       total_service_filter = join(" AND ", [
         "metric.type=\"run.googleapis.com/request_count\"",
         "resource.type=\"cloud_run_revision\"",
-        "resource.labels.service_name=\"v2-delay-check\"",
+        "resource.labels.service_name=\"${var.env}-delay-check\"",
       ])
     }
   }
@@ -95,7 +95,7 @@ locals {
 # month's budget: about 5 failed minutes in the last hour.
 resource "google_monitoring_alert_policy" "slo_burn" {
   for_each     = local.slos
-  display_name = "v2: ${each.key} is failing (99.5% at risk)"
+  display_name = "${var.env}: ${each.key} is failing (99.5% at risk)"
   # Both windows must burn: the hour proves it is serious, the last 5 minutes
   # prove it is still happening. Webhook drill, 16 Dec 2026: with the hour alone
   # the alert stayed open about an hour after the fix.
@@ -136,7 +136,7 @@ resource "google_monitoring_alert_policy" "slo_burn" {
 # paused for 4 hours. This alert fires when it hasn't been called for 5 minutes.
 resource "google_monitoring_alert_policy" "delay_check_silent" {
   count        = var.delay_check_image == null ? 0 : 1
-  display_name = "v2: Helix delay check has stopped running"
+  display_name = "${var.env}: Helix delay check has stopped running"
   combiner     = "OR"
   severity     = "CRITICAL"
 
@@ -145,7 +145,7 @@ resource "google_monitoring_alert_policy" "delay_check_silent" {
     # Drill on 16 Dec 2026: an absence condition sent nothing in 31 minutes.
     # Instead: fewer than 1 call in 5 minutes, and no data counts as a failure.
     condition_threshold {
-      filter                  = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"v2-delay-check\""
+      filter                  = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${var.env}-delay-check\""
       comparison              = "COMPARISON_LT"
       threshold_value         = 1
       duration                = "60s"

@@ -5,7 +5,7 @@
 # Where the webhook's container image is kept.
 resource "google_artifact_registry_repository" "v2" {
   location      = var.region
-  repository_id = "v2"
+  repository_id = var.env
   format        = "DOCKER"
   labels        = local.labels
   depends_on    = [google_project_service.services]
@@ -22,14 +22,14 @@ resource "google_artifact_registry_repository_iam_member" "build_pushes" {
 
 # Unreadable or unplaceable events: kept, with the reason, never guessed.
 resource "google_pubsub_topic" "dead_letters" {
-  name                       = "v2-dead-letters"
+  name                       = "${var.env}-dead-letters"
   message_retention_duration = "604800s"
   labels                     = local.labels
   depends_on                 = [google_project_service.services]
 }
 
 resource "google_pubsub_subscription" "dead_letters_review" {
-  name                       = "v2-dead-letters-review"
+  name                       = "${var.env}-dead-letters-review"
   topic                      = google_pubsub_topic.dead_letters.id
   message_retention_duration = "604800s"
   labels                     = local.labels
@@ -41,7 +41,7 @@ resource "google_pubsub_subscription" "dead_letters_review" {
 
 # For checking by hand what the webhook publishes. Keeps one day.
 resource "google_pubsub_subscription" "events_debug" {
-  name                       = "v2-events-debug"
+  name                       = "${var.env}-events-debug"
   topic                      = google_pubsub_topic.events.id
   message_retention_duration = "86400s"
   enable_message_ordering    = true
@@ -55,8 +55,8 @@ resource "google_pubsub_subscription" "events_debug" {
 # The webhook runs as its own service account, which may publish to its two
 # topics and nothing else.
 resource "google_service_account" "webhook" {
-  account_id   = "v2-webhook"
-  display_name = "v2: the carrier webhook"
+  account_id   = "${var.env}-webhook"
+  display_name = "${var.env}: the carrier webhook"
 }
 
 resource "google_pubsub_topic_iam_member" "webhook_publishes" {
@@ -74,7 +74,7 @@ resource "google_pubsub_topic_iam_member" "webhook_publishes" {
 resource "google_cloud_run_v2_service" "webhook" {
   count = var.webhook_image == null ? 0 : 1
 
-  name                = "v2-webhook"
+  name                = "${var.env}-webhook"
   location            = var.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = false

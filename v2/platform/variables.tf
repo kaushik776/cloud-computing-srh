@@ -3,6 +3,14 @@ variable "project_id" {
   type        = string
 }
 
+# v2 is production. A copy for testing uses another name, e.g. v2stg, through
+# staging.tfvars and its own Terraform workspace (runbook: v2/runbooks/staging.md).
+variable "env" {
+  description = "Environment name, used in every resource name: v2 is production"
+  type        = string
+  default     = "v2"
+}
+
 variable "region" {
   description = "Where v2 runs"
   type        = string

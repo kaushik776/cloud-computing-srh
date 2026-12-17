@@ -8,11 +8,11 @@
 locals {
   nightly_sql = join("\n", [for id in keys(var.shippers) : <<-SQL
     BEGIN TRANSACTION;
-    DELETE FROM `${var.project_id}.v2_${lower(id)}.latest_status` WHERE TRUE;
-    INSERT INTO `${var.project_id}.v2_${lower(id)}.latest_status`
+    DELETE FROM `${var.project_id}.${var.env}_${lower(id)}.latest_status` WHERE TRUE;
+    INSERT INTO `${var.project_id}.${var.env}_${lower(id)}.latest_status`
     SELECT * EXCEPT (rn) FROM (
       SELECT *, ROW_NUMBER() OVER (PARTITION BY shipment_id ORDER BY event_time DESC) AS rn
-      FROM `${var.project_id}.v2_${lower(id)}.events`
+      FROM `${var.project_id}.${var.env}_${lower(id)}.events`
     ) WHERE rn = 1;
     COMMIT TRANSACTION;
   SQL
@@ -48,9 +48,9 @@ resource "google_bigquery_table" "live_status" {
       SELECT * EXCEPT (rn) FROM (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY shipment_id ORDER BY event_time DESC) AS rn
         FROM (
-          SELECT * FROM `${var.project_id}.v2_${lower(each.key)}.latest_status`
+          SELECT * FROM `${var.project_id}.${var.env}_${lower(each.key)}.latest_status`
           UNION ALL
-          SELECT * FROM `${var.project_id}.v2_${lower(each.key)}.events`
+          SELECT * FROM `${var.project_id}.${var.env}_${lower(each.key)}.events`
           WHERE event_time >= TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 1 DAY)
         )
       ) WHERE rn = 1
@@ -58,7 +58,7 @@ resource "google_bigquery_table" "live_status" {
   }
 
   labels     = merge(local.labels, { shipper = lower(each.key) })
-  depends_on = [google_bigquery_table.latest_status]
+  depends_on = [google_bigquery_table.latest_status, google_bigquery_table.events]
 }
 
 # The shipper's own carriers over the last 30 days: how many shipments each
@@ -81,7 +81,7 @@ resource "google_bigquery_table" "carrier_report" {
         ROUND(100 * SAFE_DIVIDE(COUNT(DISTINCT IF(event_type = 'DELAYED', shipment_id, NULL)),
                                 COUNT(DISTINCT shipment_id)), 1) AS pct_delayed,
         ROUND(AVG(IF(event_type = 'DELAYED', delay_hours, NULL)), 1) AS avg_delay_hours
-      FROM `${var.project_id}.v2_${lower(each.key)}.events`
+      FROM `${var.project_id}.${var.env}_${lower(each.key)}.events`
       WHERE event_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
       GROUP BY carrier
       ORDER BY shipments DESC
@@ -89,12 +89,15 @@ resource "google_bigquery_table" "carrier_report" {
   }
 
   labels = merge(local.labels, { shipper = lower(each.key) })
+  # A view can only be created once the table it reads exists. Found when
+  # staging was built from nothing on 17 Dec 2026: 6 of 7 reports failed.
+  depends_on = [google_bigquery_table.events]
 }
 
 # The nightly rebuild runs as its own account.
 resource "google_service_account" "nightly" {
-  account_id   = "v2-nightly"
-  display_name = "v2: rebuilds latest_status every night"
+  account_id   = "${var.env}-nightly"
+  display_name = "${var.env}: rebuilds latest_status every night"
 }
 
 resource "google_bigquery_dataset_iam_member" "nightly_writes" {
@@ -113,7 +116,7 @@ resource "google_project_iam_member" "nightly_jobs" {
 
 # At 02:00 UTC, Cloud Scheduler asks BigQuery to run the rebuild.
 resource "google_cloud_scheduler_job" "nightly_status" {
-  name      = "v2-nightly-status"
+  name      = "${var.env}-nightly-status"
   region    = var.region
   schedule  = "0 2 * * *"
   time_zone = "Etc/UTC"
@@ -124,7 +127,7 @@ resource "google_cloud_scheduler_job" "nightly_status" {
     headers     = { "Content-Type" = "application/json" }
     body = base64encode(jsonencode({
       jobReference  = { projectId = var.project_id, location = var.region }
-      configuration = { labels = { platform = "v2", job = "nightly-status" }, query = { query = local.nightly_sql, useLegacySql = false } }
+      configuration = { labels = { platform = var.env, job = "nightly-status" }, query = { query = local.nightly_sql, useLegacySql = false } }
     }))
 
     oauth_token {

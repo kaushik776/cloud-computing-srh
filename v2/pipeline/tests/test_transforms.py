@@ -60,6 +60,7 @@ def test_bad_events_come_back_with_the_reason():
 def test_each_row_goes_to_its_shippers_table():
     row = to_row(parse_event(json.dumps(GOOD), {}, SHIPPERS)[0])
     assert table_for(row, "my-project") == "my-project:v2_shp07.events"
+    assert table_for(row, "my-project", "v2stg") == "my-project:v2stg_shp07.events"
     assert row["schema_version"] == "1"
 
 
