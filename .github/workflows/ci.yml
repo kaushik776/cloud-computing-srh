@@ -45,7 +45,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install pytest
-        run: pip install pytest==8.3.4
+        run: pip install pytest==8.3.4 Flask==3.1.3
 
       - name: Event generator tests
         working-directory: event-generator
@@ -54,4 +54,18 @@ jobs:
       # transforms.py is plain Python, so its tests don't need Beam installed.
       - name: Pipeline tests (session 7)
         working-directory: sessions/07-dataflow/starter/pipeline
+        run: python -m pytest tests -q
+
+      # v2: the parser, the webhook and Helix's delay check. Google's libraries
+      # are imported only when used, so Flask is all the tests need.
+      - name: v2 pipeline tests
+        working-directory: v2/pipeline
+        run: python -m pytest tests -q
+
+      - name: v2 webhook tests
+        working-directory: v2/webhook
+        run: python -m pytest tests -q
+
+      - name: v2 delay check tests
+        working-directory: v2/delaycheck
         run: python -m pytest tests -q
