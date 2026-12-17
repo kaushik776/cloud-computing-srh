@@ -96,8 +96,11 @@ locals {
 resource "google_monitoring_alert_policy" "slo_burn" {
   for_each     = local.slos
   display_name = "v2: ${each.key} is failing (99.5% at risk)"
-  combiner     = "OR"
-  severity     = "ERROR"
+  # Both windows must burn: the hour proves it is serious, the last 5 minutes
+  # prove it is still happening. Webhook drill, 16 Dec 2026: with the hour alone
+  # the alert stayed open about an hour after the fix.
+  combiner = "AND"
+  severity = "ERROR"
 
   conditions {
     display_name = "${each.key}: error budget burning 14.4x too fast over 1 hour"
@@ -109,9 +112,19 @@ resource "google_monitoring_alert_policy" "slo_burn" {
     }
   }
 
+  conditions {
+    display_name = "${each.key}: and still burning over the last 5 minutes"
+    condition_threshold {
+      filter          = "select_slo_burn_rate(\"${each.value}\", \"300s\")"
+      comparison      = "COMPARISON_GT"
+      threshold_value = 14.4
+      duration        = "0s"
+    }
+  }
+
   documentation {
     mime_type = "text/markdown"
-    content   = "The ${each.key} has failed for about 5 of the last 60 minutes, so its 99.5% promise is at risk. What is promised and how it is measured: v2/SERVICES.md. Check Cloud Run (v2-webhook, v2-delay-check) and BigQuery."
+    content   = "The ${each.key} has failed for about 5 of the last 60 minutes, and is still failing now, so its 99.5% promise is at risk. The alert closes about 5 minutes after the fix. What is promised and how it is measured: v2/SERVICES.md. Check Cloud Run (v2-webhook, v2-delay-check) and BigQuery."
   }
 
   notification_channels = [google_monitoring_notification_channel.oncall.id]

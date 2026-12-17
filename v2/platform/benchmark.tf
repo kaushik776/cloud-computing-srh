@@ -2,12 +2,15 @@
 # each lane against the average of all shippers on that lane.
 #
 # Privacy (impact.md): no shipper names, only averages, and only for lanes with
-# 5 or more shippers. Unsafe lanes are never written to the market table at all.
+# 5 or more shippers and 20 or more shipments: with fewer, one shipper's few
+# shipments could be guessed, and the average means little. Unsafe lanes are
+# never written to the market table at all.
 # Shippers can't read the market table; they read a view in their own dataset
 # that BigQuery authorises to read it (an authorised view).
 
 locals {
-  benchmark_min_shippers = 5
+  benchmark_min_shippers  = 5
+  benchmark_min_shipments = 20
 
   benchmark_sql = <<-SQL
     BEGIN TRANSACTION;
@@ -31,7 +34,8 @@ locals {
            CURRENT_TIMESTAMP() AS built_at
     FROM shipments
     GROUP BY mode, origin, destination
-    HAVING COUNT(DISTINCT shipper_id) >= ${local.benchmark_min_shippers};
+    HAVING COUNT(DISTINCT shipper_id) >= ${local.benchmark_min_shippers}
+       AND COUNT(*) >= ${local.benchmark_min_shipments};
     COMMIT TRANSACTION;
   SQL
 }
@@ -49,7 +53,7 @@ resource "google_bigquery_table" "lane_benchmark" {
   dataset_id          = google_bigquery_dataset.market.dataset_id
   table_id            = "lane_benchmark"
   deletion_protection = false
-  description         = "Per lane, last 30 days, only lanes with ${local.benchmark_min_shippers}+ shippers; rebuilt daily by v2-nightly-benchmark"
+  description         = "Per lane, last 30 days, only lanes with ${local.benchmark_min_shippers}+ shippers and ${local.benchmark_min_shipments}+ shipments; rebuilt daily by v2-nightly-benchmark"
 
   schema = jsonencode([
     { name = "mode", type = "STRING" },
@@ -73,7 +77,7 @@ resource "google_bigquery_dataset_access" "market_nightly" {
 }
 
 # What each shipper reads: its own carriers per lane, next to the market.
-# A lane without 5 shippers shows no market figure, only a note.
+# A lane without 5 shippers and 20 shipments shows no market figure, only a note.
 resource "google_bigquery_table" "benchmark" {
   for_each = var.shippers
 
@@ -97,7 +101,7 @@ resource "google_bigquery_table" "benchmark" {
              COUNT(*) AS my_shipments,
              ROUND(100 * COUNTIF(o.delayed) / COUNT(*), 1) AS my_pct_delayed,
              ANY_VALUE(m.pct_delayed) AS market_pct_delayed,
-             IF(ANY_VALUE(m.pct_delayed) IS NULL, 'not enough shippers on this lane', 'market average') AS market
+             IF(ANY_VALUE(m.pct_delayed) IS NULL, 'not enough shippers or shipments on this lane', 'market average') AS market
       FROM own AS o
       LEFT JOIN `${var.project_id}.v2_market.lane_benchmark` AS m
         ON m.mode = o.mode AND m.origin = o.origin AND m.destination = o.destination
