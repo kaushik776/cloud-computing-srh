@@ -16,6 +16,8 @@ Today only Helix is a paying customer, so only its data has to move while it kee
 | 6. Weeks 4-6 | Helix's audit archive, delay check and PagerDuty, first in shadow: alerts reach only us for 2 weeks | Today's email alert | Every late Helix shipment in those 2 weeks raised an alert within 10 minutes | Switch PagerDuty off; the email alert still works |
 | 7. Weeks 5-7 | Ocean carriers send to the webhook. Then GKE and Kafka are deleted | Kafka, until no new event has arrived there for 7 days | Kafka's offsets stop growing while ocean events keep reaching the new datasets | Before the cluster is deleted: point the carriers back to Kafka |
 
+The riskiest step in detail, and the top 3 risks with what we measured: [risks.md](risks.md).
+
 ## The data
 
 - **What moves, and how:** the old archive and `live_events` hold every shipper's events in one place. A one-off replay of the raw archive through the new parser fills each shipper's dataset and archive folder, the same way as my Kappa replay in session 8, which wrote 17,479 rows with 0 duplicates. That replay also showed that today's parser drops partner-feed (schema v2) events; the new parser reads them, so the new datasets get events that `live_events` never had. Events from before the archive existed are copied from `live_events`, split by `shipper_id`.
